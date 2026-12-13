@@ -1,0 +1,134 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+#
+# LibreChat on Render: https://github.com/danny-avila/LibreChat
+#
+#   librechat     web service. Pinned upstream image + render-start.sh.
+#                 Disk keeps uploads and avatars.
+#   mongodb       private service. Users, conversations, settings.
+#   meilisearch   private service. Full-text search over conversations.
+#
+# Secrets are generated at deploy time. Provider API keys are prompted for.
+
+projects:
+  - name: LibreChat
+    environments:
+      - name: production
+        envVarGroups:
+          - name: librechat-shared
+            envVars:
+              # Shared by librechat and meilisearch.
+              - key: MEILI_MASTER_KEY
+                generateValue: true
+              - key: MEILI_NO_ANALYTICS
+                value: "true"
+
+        services:
+          - type: web
+            name: librechat
+            runtime: docker
+            region: virginia
+            plan: standard
+            dockerfilePath: ./Dockerfile
+            healthCheckPath: /health
+            disk:
+              name: librechat-storage
+              mountPath: /app/storage
+              sizeGB: 5
+            envVars:
+              - fromGroup: librechat-shared
+
+              # --- LLM providers: fill in at least one. Leave the others empty. ---
+              - key: OPENAI_API_KEY
+                sync: false
+              - key: ANTHROPIC_API_KEY
+                sync: false
+              - key: GOOGLE_KEY
+                sync: false
+
+              # --- Sign-up. Set ALLOW_REGISTRATION to false after you create your account. ---
+              - key: ALLOW_REGISTRATION
+                value: "true"
+              - key: ALLOW_EMAIL_LOGIN
+                value: "true"
+
+              # --- Generated secrets ---
+              - key: JWT_SECRET
+                generateValue: true
+              - key: JWT_REFRESH_SECRET
+                generateValue: true
+              # render-start.sh derives CREDS_KEY and CREDS_IV (hex) from this seed.
+              # Don't change it after first deploy: it encrypts stored user API keys.
+              - key: CREDS_SEED
+                generateValue: true
+
+              # --- Wiring (render-start.sh turns these into MONGO_URI and MEILI_HOST) ---
+              - key: MONGO_HOST
+                fromService:
+                  name: mongodb
+                  type: pserv
+                  property: host
+              - key: MONGO_USER
+                fromService:
+                  name: mongodb
+                  type: pserv
+                  envVarKey: MONGO_INITDB_ROOT_USERNAME
+              - key: MONGO_PASSWORD
+                fromService:
+                  name: mongodb
+                  type: pserv
+                  envVarKey: MONGO_INITDB_ROOT_PASSWORD
+              - key: MEILI_HOSTPORT
+                fromService:
+                  name: meilisearch
+                  type: pserv
+                  property: hostport
+              - key: SEARCH
+                value: "true"
+              - key: STORAGE_DIR
+                value: /app/storage
+
+              # --- Runtime ---
+              - key: NODE_ENV
+                value: production
+              - key: HOST
+                value: 0.0.0.0
+              - key: PORT
+                value: "3080"
+              # Render's proxy sits in front of the service.
+              - key: TRUST_PROXY
+                value: "1"
+              - key: NO_INDEX
+                value: "true"
+
+          - type: pserv
+            name: mongodb
+            runtime: image
+            region: virginia
+            plan: starter
+            image:
+              url: docker.io/library/mongo:8.0.20
+            disk:
+              name: mongodb-data
+              mountPath: /data/db
+              sizeGB: 10
+            envVars:
+              - key: MONGO_INITDB_ROOT_USERNAME
+                value: librechat
+              - key: MONGO_INITDB_ROOT_PASSWORD
+                generateValue: true
+
+          - type: pserv
+            name: meilisearch
+            runtime: image
+            region: virginia
+            plan: starter
+            image:
+              url: docker.io/getmeili/meilisearch:v1.35.1
+            disk:
+              name: meilisearch-data
+              mountPath: /meili_data
+              sizeGB: 5
+            envVars:
+              - fromGroup: librechat-shared
+              - key: MEILI_ENV
+                value: production

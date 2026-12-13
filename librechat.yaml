@@ -1,0 +1,22 @@
+# LibreChat configuration. Edit, commit, and redeploy to apply changes.
+# Full reference: https://www.librechat.ai/docs/configuration/librechat_yaml
+# Upstream example: https://github.com/danny-avila/LibreChat/blob/main/librechat.example.yaml
+version: 1.3.19
+
+cache: true
+
+# Store uploads on the service's persistent disk.
+fileStrategy: local
+
+# Add custom OpenAI-compatible providers (OpenRouter, Groq, Ollama, ...) here.
+# Reference keys from env vars with ${VAR_NAME}, then add the var in the dashboard.
+# endpoints:
+#   custom:
+#     - name: OpenRouter
+#       apiKey: '${OPENROUTER_KEY}'
+#       baseURL: 'https://openrouter.ai/api/v1'
+#       models:
+#         default: ['openrouter/auto']
+#         fetch: true
+#       titleConvo: true
+#       titleModel: 'current_model'
