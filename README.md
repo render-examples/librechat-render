@@ -42,7 +42,8 @@ The [`Dockerfile`](Dockerfile) starts from the pinned upstream image (`ghcr.io/l
 
 ## Notes
 
-- A service with a disk can't scale to more than one instance, and its deploys have a short downtime. To scale out, switch `fileStrategy` to `s3` in `librechat.yaml` and remove the disk.
+- A service with a disk can't scale to more than one instance, and its deploys have a short downtime. To scale out, switch `fileStrategy` to `s3` in `librechat.yaml` and remove the disk. Then add a Render Key Value instance, set `USE_REDIS=true`, `USE_REDIS_STREAMS=true`, and `REDIS_URI`, and remove `SCHEDULES_SINGLE_PROCESS`. With more than one instance and that flag still set, the schedulers interfere with each other.
+- Scheduled prompts and agents work out of the box (`interface.schedules: true` in `librechat.yaml` plus `SCHEDULES_SINGLE_PROCESS=true`). Scheduled agents that pause for approval or ask the user a question also need Redis streams: add a Render Key Value instance, set `USE_REDIS=true`, `USE_REDIS_STREAMS=true`, and `REDIS_URI`, then remove `SCHEDULES_SINGLE_PROCESS`.
 - File chat (RAG) isn't included. It needs LibreChat's [RAG API](https://github.com/danny-avila/rag_api) and Postgres with pgvector. You can add it as another private service plus a Render Postgres database.
 - Back up MongoDB with Render [disk snapshots](https://render.com/docs/disks#disk-snapshots) or `mongodump`.
 
