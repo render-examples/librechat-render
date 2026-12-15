@@ -99,9 +99,10 @@ projects:
                 value: "1"
               - key: NO_INDEX
                 value: "true"
-              # Turns on scheduled prompts/agents without Redis. Safe here: the disk
-              # pins this service to one instance, and deploys stop the old instance
-              # before starting the new one, so two schedulers never run at once.
+              # Lets scheduled prompts/agents (enabled by interface.schedules in
+              # librechat.yaml) run without Redis. Safe here: the disk pins this
+              # service to one instance, and deploys stop the old instance before
+              # starting the new one, so two schedulers never run at once.
               - key: SCHEDULES_SINGLE_PROCESS
                 value: "true"
 

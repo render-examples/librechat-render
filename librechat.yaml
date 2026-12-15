@@ -8,6 +8,11 @@ cache: true
 # Store uploads on the service's persistent disk.
 fileStrategy: local
 
+interface:
+  # Scheduled prompts and agents. LibreChat ships this off. It also needs
+  # SCHEDULES_SINGLE_PROCESS=true (set in render.yaml) because there's no Redis.
+  schedules: true
+
 # Add custom OpenAI-compatible providers (OpenRouter, Groq, Ollama, ...) here.
 # Reference keys from env vars with ${VAR_NAME}, then add the var in the dashboard.
 # endpoints:
